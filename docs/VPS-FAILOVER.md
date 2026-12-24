@@ -14,19 +14,22 @@ DNS A-записи домена пользователь меняет **сам**
 | Параметр | Значение |
 |---|---|
 | Сайт / домен | `https://tsehh.ru` (+ `www`) |
+| Текущий IP | `82.24.110.9` |
 | SSH-алиас прод | `warehouse-vps` (правь `~/.ssh/config` HostName при смене IP) |
 | Путь сайта | `/var/www/warehouse` |
 | Compose | `docker-compose.prod.yml` |
 | Ветка кода | `staging` |
-| VPN порт | `8443/tcp` (если 443 занят сайтом) |
-| Панель VPN | `8080/tcp` → `/opt/vpn-admin` |
+| VPN | **ОТКЛЮЧЁН 2026-11-19** — `xray` + `vpn-admin-web` остановлены и убраны из автозапуска; бэкап конфигов `/root/vpn-backup/vpn-backup-20261119-113031.tar.gz` |
+| VPN адрес (архив) | `vpn.tsehh.ru` → A на IP; в `server.json` поле `server_ip` |
+| VPN порт (архив) | `8443/tcp` |
+| Панель VPN (архив) | `8080/tcp` → `/opt/vpn-admin` |
 | Xray конфиг | `/usr/local/etc/xray/config.json` |
 | VPN data | `/opt/vpn-admin/data/` (`users.db`, `server.json`, …) |
 | Секреты сайта | `.env`, `prod.env`, `backend/.env`, `frontend/.env` |
 | SSL | `certs/`, `letsencrypt/` (+ запас `/root/ssl-keep/`) |
 | Данные | `postgres_data/`, `minio_data/` |
 | Cron | backup `15 3 * * *`, SSL renew `20 4 * * 0` (скрипты в `scripts-new/macos/`) |
-| UFW open | `22`, `80`, `443`, `8443`, `8080` — **не** открывать `9000/9001` (MinIO слушает в Docker, снаружи закрыт) |
+| UFW open | `22`, `80`, `443` — порты VPN `8443`/`8080` закрыты 2026-11-19; **не** открывать `9000/9001` (MinIO слушает в Docker, снаружи закрыт) |
 
 Telegram-бот VPN **не включать**. Чужие сервисы на VPS не трогать.
 
@@ -116,10 +119,11 @@ ss -tlnp | grep -E ":80|:443|:8080|:8443|:9000|:9001"'
 
 ### A3. VPN (если нужен)
 
-1. Прописать новый IP в `server.json` (команда выше).  
-2. `systemctl restart vpn-admin-web` (xray обычно без изменений — слушает порт).  
-3. Проверка: `systemctl is-active xray vpn-admin-web`, порт 8443/8080 слушают.  
-4. Отдать пользователю: обновить IP в клиентах **или** новые `vless://` из панели (ключи те же).
+1. Если в `server.json` уже `server_ip=vpn.tsehh.ru` (или другой домен) — **не** менять на сырой IP; достаточно A-записи домена → новый IP.  
+2. Если там сырой IP — прописать новый IP (команда выше) **или** лучше сразу `vpn.tsehh.ru`.  
+3. `systemctl restart vpn-admin-web` только если меняли `server.json` (xray обычно без изменений — слушает порт).  
+4. Проверка: `systemctl is-active xray vpn-admin-web`, порт 8443/8080 слушают.  
+5. Клиентам с доменом в ссылке — ничего; с IP — обновить адрес/`vless://` из панели (ключи те же).
 
 ### A4. UFW / облачный firewall
 
